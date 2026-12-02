@@ -1,10 +1,10 @@
 use std::io::{BufRead, Lines};
 
-fn resolve<T>(lines: Lines<T>) -> (Vec<u32>, Vec<u32>)
+fn resolve<T>(lines: Lines<T>) -> Vec<(u32, u32)>
 where
     T: BufRead,
 {
-    let (mut p1s, mut p2s) = (vec![], vec![]);
+    let mut ret = vec![];
 
     for line in lines {
         let line = line.unwrap();
@@ -34,8 +34,6 @@ where
             occurences[index as usize] += 1;
         }
 
-        p1s.push(p1);
-
         current = 0;
 
         for index in (0..6).rev() {
@@ -53,10 +51,10 @@ where
             }
         }
 
-        p2s.push(p2);
+        ret.push((p1, p2));
     }
 
-    (p1s, p2s)
+    ret
 }
 
 #[test]
@@ -67,35 +65,34 @@ vbgyor
 vvvvvv";
     use std::io::Cursor;
 
-    assert_eq!(resolve(Cursor::new(TEST).lines()).0, vec![16, 11, 30, 35]);
+    assert_eq!(
+        resolve(Cursor::new(TEST).lines())
+            .into_iter()
+            .map(|(p1, _)| p1)
+            .collect::<Vec<_>>(),
+        vec![16, 11, 30, 35]
+    );
 
     const TEST2: &str = "rybryb
 vrvbvg
 groovyyoyo
 roygbvroygbvroygbv";
-    assert_eq!(resolve(Cursor::new(TEST2).lines()).1, vec![32, 33, 55, 103]);
+    assert_eq!(
+        resolve(Cursor::new(TEST2).lines())
+            .into_iter()
+            .map(|(_, p2)| p2)
+            .collect::<Vec<_>>(),
+        vec![32, 33, 55, 103],
+    );
 }
 
 fn resolve_string<T>(lines: Lines<T>) -> (String, String)
 where
     T: BufRead,
 {
-    let solution = resolve(lines);
+    let solution = resolve(lines)[0];
 
-    (
-        solution
-            .0
-            .iter()
-            .map(|v| v.to_string())
-            .collect::<Vec<_>>()
-            .join(","),
-        solution
-            .1
-            .iter()
-            .map(|v| v.to_string())
-            .collect::<Vec<_>>()
-            .join(","),
-    )
+    (solution.0.to_string(), solution.1.to_string())
 }
 
 inventory::submit! { advent_2026::Day::new(file!(), resolve_string) }

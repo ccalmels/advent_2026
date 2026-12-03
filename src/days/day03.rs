@@ -1,4 +1,5 @@
 use std::io::{BufRead, Lines};
+use rayon::prelude::*;
 
 const SIZE: usize = if cfg!(test) { 5 } else { 141 };
 
@@ -21,60 +22,54 @@ where
         }
     }
 
-    let (mut p1, mut p2) = (0, 0);
+    (0..points.len()-1).into_par_iter().fold(|| (0, 0),
+        |(p1, p2), a| {
+            let (x_a, y_a) = points[a];
 
-    for a in 0..points.len()-1 {
-        let (x_a, y_a) = points[a];
+            points.iter().skip(a+1).fold((p1, p2), |(p1, p2), &(x_c, y_c)|{
+                if x_c <= x_a || y_c < y_a {
+                    return (p1, p2);
+                }
+                let (delta_x, delta_y) = (x_c - x_a, y_c - y_a);
 
-        for &(x_c, y_c) in points.iter().skip(a+1) {
-            if x_c <= x_a || y_c < y_a {
-                continue;
-            }
-            let (delta_x, delta_y) = (x_c - x_a, y_c - y_a);
+                // look for B
+                if x_a + x_c + delta_y >= 2 * SIZE {
+                    return (p1, p2);
+                }
+                if y_a + y_c < delta_x || x_a + x_c + delta_y >= 2 * SIZE {
+                    return (p1, p2);
+                }
+                let x_b = x_a + x_c + delta_y;
+                let y_b = y_a + y_c - delta_x;
 
-            // look for B
-            if x_a + x_c + delta_y >= 2 * SIZE {
-                continue;
-            }
-            if y_a + y_c < delta_x || x_a + x_c + delta_y >= 2 * SIZE {
-                continue;
-            }
-            let x_b = x_a + x_c + delta_y;
-            let y_b = y_a + y_c - delta_x;
+                if x_b % 2 != 0 || y_b % 2 != 0 {
+                    return (p1, p2);
+                }
 
-            if x_b % 2 != 0 || y_b % 2 != 0 {
-                continue;
-            }
+                let x_b = x_b / 2;
+                let y_b = y_b / 2;
 
-            let x_b = x_b / 2;
-            let y_b = y_b / 2;
+                if grid[y_b][x_b] == 0 {
+                    return (p1, p2);
+                }
 
-            if grid[y_b][x_b] == 0 {
-                continue;
-            }
+                // look for D
+                if x_a + x_c < delta_y || x_a + x_c - delta_y >= 2 * SIZE {
+                    return (p1, p2);
+                }
+                if y_a + y_c + delta_x >= 2 * SIZE {
+                    return (p1, p2);
+                }
+                let x_d = (x_a + x_c - delta_y) / 2;
+                let y_d = (y_a + y_c + delta_x) / 2;
 
-            // look for D
-            if x_a + x_c < delta_y || x_a + x_c - delta_y >= 2 * SIZE {
-                continue;
-            }
-            if y_a + y_c + delta_x >= 2 * SIZE {
-                continue;
-            }
-            let x_d = (x_a + x_c - delta_y) / 2;
-            let y_d = (y_a + y_c + delta_x) / 2;
+                if grid[y_d][x_d] == 0 {
+                    return (p1, p2);
+                }
 
-            if grid[y_d][x_d] == 0 {
-                continue;
-            }
-
-            if delta_x == delta_y {
-                p1 += 1;
-            }
-            p2 += 1;
-        }
-    }
-
-    (p1, p2)
+                (p1 + (delta_x == delta_y) as u32, p2 + 1)
+            })
+        }).reduce(||(0, 0), |(a1, a2), (b1, b2)| (a1 + b1, a2 + b2))
 }
 
 #[test]

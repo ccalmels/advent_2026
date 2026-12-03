@@ -1,4 +1,5 @@
 use clap::Parser;
+use rayon::ThreadPoolBuilder;
 use std::env;
 mod days;
 
@@ -20,12 +21,11 @@ struct Args {
 fn main() {
     let args = Args::parse();
 
-    if let Some(nthreads) = args.nthreads {
-        rayon::ThreadPoolBuilder::new()
-            .num_threads(nthreads)
-            .build_global()
-            .unwrap();
-    }
+    args.nthreads
+        .into_iter()
+        .fold(ThreadPoolBuilder::new(), ThreadPoolBuilder::num_threads)
+        .build_global()
+        .unwrap();
 
     let session = args.session.or(env::var("AOC_SESSION").ok());
 

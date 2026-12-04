@@ -16,13 +16,13 @@ fn colors_match(colors: &[u8], n: usize) -> bool {
 }
 
 fn instructions_number(colors: &[u8]) -> usize {
-    for n in 1..=colors.len() {
+    for n in 1..colors.len() {
         if colors_match(colors, n) {
             return n;
         }
     }
 
-    unreachable!();
+    colors.len()
 }
 
 fn resolve<T>(lines: Lines<T>) -> (usize, usize)

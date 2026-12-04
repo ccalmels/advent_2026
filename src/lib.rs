@@ -1,4 +1,3 @@
-use curl::easy::Easy;
 use std::cmp::{Eq, Ord, Ordering};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Lines, Write};
@@ -139,19 +138,18 @@ fn read_lines(
             },
         }
 
-        let mut file = File::create(path)?;
-        let mut handle = Easy::new();
-
-        handle.cookie(&format!("session={session}"))?;
-        handle.url(&format!(
+        let body = ureq::get(format!(
             "https://adventofcode.com/2026/day/{day_number}/input"
-        ))?;
+        ))
+        .header("Cookie", format!("session={session}"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_vec()
+        .unwrap();
 
-        handle.write_function(move |data| {
-            file.write_all(data).unwrap();
-            Ok(data.len())
-        })?;
-        handle.perform()?;
+        let mut file = File::create(path)?;
+        file.write_all(&body)?;
     }
 
     let file = File::open(path)?;

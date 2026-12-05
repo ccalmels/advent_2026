@@ -36,7 +36,7 @@ where
                 if x_a + x_c + delta_y >= 2 * SIZE {
                     return (p1, p2);
                 }
-                if y_a + y_c < delta_x || x_a + x_c + delta_y >= 2 * SIZE {
+                if y_a + y_c < delta_x || y_a + y_c + delta_y >= 2 * SIZE {
                     return (p1, p2);
                 }
                 let x_b = x_a + x_c + delta_y;

@@ -1,18 +1,14 @@
 use std::io::{BufRead, Lines};
 
 fn colors_match(colors: &[u8], n: usize) -> bool {
-    let mut matcher = vec![0xff; n];
+    (0..n).all(|i| {
+        let mut mask = colors[i];
 
-    for chunk in colors.chunks(n) {
-        for (a, b) in matcher.iter_mut().zip(chunk) {
-            *a &= b;
-
-            if *a == 0 {
-                return false;
-            }
-        }
-    }
-    true
+        colors.iter().skip(i + n).step_by(n).all(|color| {
+            mask &= color;
+            mask != 0
+        })
+    })
 }
 
 fn instructions_number(colors: &[u8]) -> usize {

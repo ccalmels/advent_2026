@@ -1,75 +1,95 @@
-use std::io::{BufRead, Lines};
 use rayon::prelude::*;
+use std::io::{BufRead, Lines};
 
 const SIZE: usize = if cfg!(test) { 5 } else { 141 };
+const S: i32 = SIZE as i32;
+
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn count_square(points: Vec<Point>, grid: &[[bool; SIZE]; SIZE]) -> (u32, u32) {
+    if points.len() < 2 {
+        return (0, 0);
+    }
+
+    (0..points.len() - 1)
+        .into_par_iter()
+        .fold(
+            || (0, 0),
+            |acc, i| {
+                let a = &points[i];
+
+                ((i + 1)..points.len()).fold(acc, |(p1, p2), j| {
+                    let c = &points[j];
+
+                    if c.x <= a.x {
+                        // by construction c.y >= a.y
+                        return (p1, p2);
+                    }
+
+                    let (dx, dy) = (c.x - a.x, c.y - a.y);
+
+                    let b = Point {
+                        x: a.x + (dx + dy) / 2,
+                        y: a.y + (dy - dx) / 2,
+                    };
+                    if b.x >= S || b.y < 0 || b.y >= S || !grid[b.y as usize][b.x as usize] {
+                        return (p1, p2);
+                    }
+
+                    let d = Point {
+                        x: a.x + (dx - dy) / 2,
+                        y: a.y + (dy + dx) / 2,
+                    };
+                    if d.x >= S || d.x < 0 || d.y >= S || !grid[d.y as usize][d.x as usize] {
+                        return (p1, p2);
+                    }
+
+                    (p1 + (dx == dy) as u32, p2 + 1)
+                })
+            },
+        )
+        .reduce(|| (0, 0), |(a1, a2), (b1, b2)| (a1 + b1, a2 + b2))
+}
 
 fn resolve<T>(lines: Lines<T>) -> (u32, u32)
 where
     T: BufRead,
 {
-    let mut grid = [[0; SIZE]; SIZE];
-    let mut points = vec![];
+    let mut grid = [[false; SIZE]; SIZE];
+    let mut even_points = vec![];
+    let mut odd_points = vec![];
 
     for (y, line) in lines.enumerate() {
         let line = line.unwrap();
 
         for (x, &tree) in line.as_bytes().iter().enumerate() {
             if tree == b'#' {
-                grid[y][x] = 1;
+                grid[y][x] = true;
 
-                points.push((x, y));
+                if (x + y) % 2 == 0 {
+                    even_points.push(Point {
+                        x: x as i32,
+                        y: y as i32,
+                    })
+                } else {
+                    odd_points.push(Point {
+                        x: x as i32,
+                        y: y as i32,
+                    });
+                }
             }
         }
     }
 
-    (0..points.len()-1).into_par_iter().fold(|| (0, 0),
-        |(p1, p2), a| {
-            let (x_a, y_a) = points[a];
+    let (even, odd) = rayon::join(
+        || count_square(even_points, &grid),
+        || count_square(odd_points, &grid),
+    );
 
-            points.iter().skip(a+1).fold((p1, p2), |(p1, p2), &(x_c, y_c)|{
-                if x_c <= x_a || y_c < y_a {
-                    return (p1, p2);
-                }
-                let (delta_x, delta_y) = (x_c - x_a, y_c - y_a);
-
-                // look for B
-                if x_a + x_c + delta_y >= 2 * SIZE {
-                    return (p1, p2);
-                }
-                if y_a + y_c < delta_x || y_a + y_c + delta_y >= 2 * SIZE {
-                    return (p1, p2);
-                }
-                let x_b = x_a + x_c + delta_y;
-                let y_b = y_a + y_c - delta_x;
-
-                if x_b % 2 != 0 || y_b % 2 != 0 {
-                    return (p1, p2);
-                }
-
-                let x_b = x_b / 2;
-                let y_b = y_b / 2;
-
-                if grid[y_b][x_b] == 0 {
-                    return (p1, p2);
-                }
-
-                // look for D
-                if x_a + x_c < delta_y || x_a + x_c - delta_y >= 2 * SIZE {
-                    return (p1, p2);
-                }
-                if y_a + y_c + delta_x >= 2 * SIZE {
-                    return (p1, p2);
-                }
-                let x_d = (x_a + x_c - delta_y) / 2;
-                let y_d = (y_a + y_c + delta_x) / 2;
-
-                if grid[y_d][x_d] == 0 {
-                    return (p1, p2);
-                }
-
-                (p1 + (delta_x == delta_y) as u32, p2 + 1)
-            })
-        }).reduce(||(0, 0), |(a1, a2), (b1, b2)| (a1 + b1, a2 + b2))
+    (even.0 + odd.0, even.1 + odd.1)
 }
 
 #[test]

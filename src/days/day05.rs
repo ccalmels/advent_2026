@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::io::{BufRead, Lines};
 use std::str::FromStr;
 
@@ -113,14 +112,24 @@ impl Button {
     }
 }
 
-fn do_compute(buttons: &[Button], values: &[u32], numbers: &mut HashSet<u32>) -> Vec<u32> {
+const SIZE: usize = 10000;
+
+fn do_compute(
+    buttons: &[Button],
+    values: &[u32],
+    numbers: &mut [bool; SIZE],
+    sum: &mut u32,
+) -> Vec<u32> {
     let mut ret = vec![];
 
     for v in values {
         for b in buttons {
             let next = b.next(*v);
 
-            if next < 10000 && numbers.insert(next) {
+            if next < SIZE as u32 && !numbers[next as usize] {
+                numbers[next as usize] = true;
+                *sum += next;
+
                 ret.push(next);
             }
         }
@@ -139,20 +148,21 @@ where
         .map(|button| Button::from_str(button).unwrap())
         .collect::<Vec<_>>();
 
-    let mut numbers = HashSet::from([0]);
+    let mut numbers = [false; SIZE];
     let mut values = vec![0];
+    let mut sum = 0;
 
     for _ in 0..3 {
-        values = do_compute(&buttons, &values, &mut numbers);
+        values = do_compute(&buttons, &values, &mut numbers, &mut sum);
     }
 
-    let p1 = numbers.iter().sum();
+    let p1 = sum;
 
     while !values.is_empty() {
-        values = do_compute(&buttons, &values, &mut numbers);
+        values = do_compute(&buttons, &values, &mut numbers, &mut sum);
     }
 
-    (p1, numbers.into_iter().sum())
+    (p1, sum)
 }
 
 #[test]

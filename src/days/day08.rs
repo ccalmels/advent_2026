@@ -21,12 +21,26 @@ fn generate(seed: &[u8], length: usize) -> Vec<u8> {
     ret
 }
 
+fn square(sum: usize) -> usize {
+    // n2 * n - 2 * sum = 0
+    let delta = 1f32 - 4f32 * 1f32 * (-2f32 * sum as f32);
+
+    println!("delta: {delta}");
+
+    let x1 = (-1f32 - delta.sqrt()) / 2f32;
+    let x2 = (-1f32 + delta.sqrt()) / 2f32;
+
+    println!("x1: {x1} x2: {x2}");
+
+    0
+}
+
 fn resolve<T>(mut lines: Lines<T>) -> (String, u32)
 where
     T: BufRead,
 {
     let seed = lines.next().unwrap().unwrap().as_bytes()[6..].to_vec();
-    let start = lines.next().unwrap().unwrap()[16..].parse::<usize>().unwrap() - 1 + 100000000000000;
+    let start = lines.next().unwrap().unwrap()[16..].parse::<usize>().unwrap() - 1;// + 100000000000000;
     let length = lines.next().unwrap().unwrap()[17..].parse::<usize>().unwrap();
 
 //    println!("{seed:?} {start} {length}");
@@ -36,20 +50,32 @@ where
 
     let mut parts = vec![];
 
+    square(start + length - seed.len());
+    println!("racine: {}", (2f32 * start as f32).sqrt());
+
+    let mut counter = 0;
+
     while writer < start + length {
-//        println!("{reader}[{}] => {writer}", reader + 1);
+        //println!("{reader}[{}] => {writer}", reader + 1);
 
         parts.push((writer, reader, reader + 1));
 
-        reader = reader + 1;
-        writer = writer + reader;
+        println!("{reader} {}", writer - seed.len());
+
+        reader += 1;
+        writer += reader;
     }
 
-//    println!("need to generate {}", 2 * reader - 1);
-//    println!("parts: {parts:?}");
+    println!("need to generate {} {}", 2 * reader - 1, reader - 1);
+
+    return ("".to_owned(), 0);
+    //    println!("parts: {parts:?}");
 
     let extended_seed = generate(&seed, 2 * reader - 1);
-//    println!("e: {}", str::from_utf8(&extended_seed).unwrap());
+
+    return (String::from(""), 0);
+
+    //    println!("e: {}", str::from_utf8(&extended_seed).unwrap());
 
     let mut part = parts.pop().unwrap();
 
